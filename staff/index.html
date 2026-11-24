@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Café Staff</title>
+<meta name="theme-color" content="#f6f0e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17110d" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="../assets/app.css">
+<style>
+/* Staff app: stock in */
+.stock{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:start}
+.stock > div{min-width:0}
+.stage{position:relative;aspect-ratio:4/3;background:#15100c;border-radius:20px;overflow:hidden;display:grid;place-items:center;box-shadow:var(--shadow)}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.stage .idle{color:#d9c8b6;text-align:center;padding:24px;line-height:1.5;max-width:340px}
+.stage .idle b{color:#fff}
+.stage .frame{position:absolute;left:12%;right:12%;top:30%;bottom:30%;border:3px solid rgba(255,255,255,.85);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
+.stage .frame.got{border-color:#6fd39a}
+.stage .guide{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font-weight:600;font-size:.9rem;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.st-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.st-actions .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px}
+.st-actions .btn svg{width:20px;height:20px;flex:none}
+.st-actions .wide{grid-column:1/-1;min-height:56px;font-size:1.02rem}
+.st-type{display:flex;gap:8px;margin-top:10px}
+.st-type input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--raised);font-family:var(--mono)}
+.st-log h3{display:flex;justify-content:space-between;align-items:baseline}
+.st-log h3 small{font-family:var(--f);font-size:.8rem;color:var(--muted);font-weight:500}
+.logrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:11px 14px;border:1px solid var(--line);background:var(--surface);border-radius:14px;margin-bottom:8px}
+.logrow b{font-weight:650}
+.logrow .amt{font-family:var(--mono);color:var(--ready);font-weight:700;text-align:right}
+.logrow small{grid-column:1/-1;color:var(--muted);font-size:.8rem}
+.rcv-mat{display:flex;gap:12px;align-items:center;background:var(--soft);border-radius:14px;padding:12px 14px}
+.rcv-mat .ico{font-size:1.6rem}
+.rcv-mat b{display:block;font-family:var(--serif);font-size:1.15rem}
+.rcv-mat small{color:var(--muted)}
+.rcv-code{font-family:var(--mono);font-size:.85rem;color:var(--muted)}
+.picker{display:flex;flex-direction:column;gap:8px}
+.picker input{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--raised)}
+.picklist{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--raised);overscroll-behavior:contain}
+.picklist .grp{position:sticky;top:0;background:var(--soft);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:6px 12px}
+.picklist button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:10px 12px}
+.picklist button small{color:var(--muted);white-space:nowrap}
+.picklist button:hover{background:var(--soft)}
+.amtrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.amtrow label{font-size:.78rem;font-weight:700;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+.amtrow input{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--raised);font-family:var(--mono);width:100%}
+.rcv-sum{background:var(--ready-soft);color:var(--ready);border-radius:12px;padding:10px 12px;font-weight:600}
+.inv-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:6px 8px;align-items:center;border:1px solid var(--line);background:var(--raised);border-radius:14px;padding:10px 12px}
+.inv-row.off{opacity:.55} .inv-row.check{border-color:var(--prep)}
+.inv-row select{min-width:0;width:100%;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface);color:var(--ink);font-size:16px}
+.inv-row input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand);margin:0}
+.inv-row .nums{grid-column:2/5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.85rem;color:var(--muted)}
+.inv-row .nums input{width:72px;border:1px solid var(--line);border-radius:10px;padding:7px;background:var(--surface);text-align:center;font-family:var(--mono)}
+.inv-row .src{grid-column:2/5;color:var(--muted);font-size:.76rem;font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill.online{background:var(--accent-soft);color:var(--accent)}
+.ocard.isnew{animation:pop 1.2s ease 2}
+@keyframes pop{50%{box-shadow:0 0 0 4px var(--accent)}}
+@media (max-width:900px){ .stock{grid-template-columns:minmax(0,1fr)} }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><div class="mark" id="mark">C</div><div><h1 id="shop">Café</h1><small id="today"></small></div></div>
+    <nav role="tablist">
+      <button role="tab" aria-selected="true" data-view="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New order</span></button>
+      <button role="tab" aria-selected="false" data-view="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h10M9 12h10M9 19h10"/><circle cx="4.5" cy="5" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="19" r="1"/></svg><span>Orders</span><span class="count" id="activeCount" hidden>0</span></button>
+      <button role="tab" aria-selected="false" data-view="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg><span>Stock in</span></button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- NEW ORDER -->
+  <section id="v-new">
+    <div class="loading" id="menuLoading"><div class="spin"></div>Loading menu…</div>
+    <form class="done" id="connectUI" hidden autocomplete="off">
+      <h2 class="title" style="margin-top:0">Connect this device</h2>
+      <p class="muted">Open the setup link from your manager on this device, or paste the staff key here. This is needed only once per device.</p>
+      <div class="form" style="padding:0;border:0">
+        <label>Staff key <input id="cKey" type="text" placeholder="ck_w_… or ck_a_…" required autocapitalize="off" spellcheck="false"></label>
+        <p class="err" id="cErr" hidden></p>
+        <button class="btn primary place" id="cBtn" type="submit"><span>Connect</span><span></span></button>
+      </div>
+    </form>
+    <div class="order" id="orderUI" hidden>
+      <div>
+        <div class="sticky-tools">
+          <div class="toolrow"><div class="searchbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="search" id="search" type="search" placeholder="Search the menu" autocomplete="off" aria-label="Search the menu"></div><button class="btn scanbtn" id="scanBtn" type="button" aria-label="Scan a receipt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="lg">Scan receipt</span><span class="sm">Scan</span></button></div>
+          <div class="chips" id="cats"></div>
+        </div>
+        <div id="menu"></div>
+      </div>
+      <aside class="cart" id="cart" aria-label="Current order">
+        <button class="grab" id="grab" type="button" aria-label="Close order"></button>
+        <div class="cart-head"><h2 id="cartTitle">Current order</h2><button class="btn ghost" id="clearBtn" type="button">Clear</button></div>
+        <div class="lines" id="lines"></div>
+        <div class="form">
+          <label>Customer name <input id="customer" type="text" maxlength="80" placeholder="Optional" autocomplete="off"></label>
+          <div class="seg" id="types" role="group" aria-label="Order type"></div>
+          <label>Order notes <textarea id="notes" rows="1" maxlength="500" placeholder="Optional"></textarea></label>
+          <p class="err" id="placeErr" hidden></p>
+          <button class="btn primary place" id="placeBtn" type="button" disabled><span id="placeLabel">Place order</span><span id="placeTotal"></span></button>
+        </div>
+      </aside>
+    </div>
+    <div class="done" id="doneUI" hidden>
+      <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <h2>Order placed</h2>
+      <div class="id" id="doneId"></div>
+      <p class="muted" id="doneSummary"></p>
+      <p class="warn" id="doneWarn" hidden></p>
+      <div class="row"><button class="btn primary" id="newBtn" type="button">New order</button><button class="btn" id="toOrdersBtn" type="button">See orders</button></div>
+      <h3 style="margin-top:22px">Ingredients recorded</h3>
+      <div class="tablewrap"><table><thead><tr><th>Ingredient</th><th>For</th><th class="num">Amount</th></tr></thead><tbody id="doneCons"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ORDERS -->
+  <section id="v-orders" hidden>
+    <div class="filters">
+      <input type="date" id="oDate" aria-label="Day">
+      <div class="seg" id="oFilter" role="group" aria-label="Show">
+        <button type="button" data-f="active" aria-pressed="true">Active</button>
+        <button type="button" data-f="Completed" aria-pressed="false">Completed</button>
+        <button type="button" data-f="Cancelled" aria-pressed="false">Cancelled</button>
+        <button type="button" data-f="all" aria-pressed="false">All</button>
+      </div>
+      <button class="btn" id="oRefresh" type="button">Refresh</button>
+    </div>
+    <div id="oList"></div>
+  </section>
+
+  <!-- STOCK IN -->
+  <section id="v-stock" hidden>
+    <div class="stock">
+      <div>
+        <div class="stage" id="stStage">
+          <video id="stVideo" playsinline muted hidden></video>
+          <div class="frame" id="stFrame" hidden></div>
+          <div class="idle" id="stIdle"><b>Stock in.</b> Scan the barcode on a delivery pack (a bag of flour, a case of milk) to add it to stock.</div>
+          <div class="guide" id="stGuide" hidden></div>
+        </div>
+        <div class="st-actions">
+          <button class="btn primary wide" id="stLive" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg><span id="stLiveLabel">Start scanning</span></button>
+          <button class="btn" id="stPhoto" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photo of barcode</button>
+          <button class="btn" id="stType" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg>Type barcode</button>
+          <button class="btn" id="stPick" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h10M9 12h10M9 19h10"/><circle cx="4.5" cy="5" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="19" r="1"/></svg>No barcode</button>
+          <button class="btn" id="stInvoice" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Scan invoice</button>
+        </div>
+        <form class="st-type" id="stTypeForm" hidden><input id="stCode" inputmode="numeric" placeholder="Barcode number" autocomplete="off" aria-label="Barcode number"><button class="btn primary" type="submit">Look up</button></form>
+        <input type="file" id="stPhotoFile" accept="image/*" capture="environment" hidden>
+      </div>
+      <div class="st-log">
+        <h3>Received on this device <small id="stLogCount"></small></h3>
+        <div id="stLog"></div>
+      </div>
+    </div>
+  </section>
+  <button class="disconnect" id="disconnectBtn" type="button" hidden>Disconnect this device</button>
+</main>
+
+<div class="mobilebar" id="mobileBar"><button class="btn primary" id="reviewBtn" type="button" disabled><span id="reviewLabel">No items yet</span><span id="reviewTotal"></span></button></div>
+<div class="shade" id="shade" hidden></div>
+<div class="scan" id="scanUI" hidden role="dialog" aria-modal="true" aria-labelledby="scanTitle">
+  <div class="scan-panel">
+    <div class="scan-head"><h2 id="scanTitle">Scan a receipt</h2><button class="btn ghost" id="scanClose" type="button">Close</button></div>
+    <div class="scan-body">
+      <div id="scanPick">
+        <div class="scan-pick">
+          <button class="btn" id="scanCamera" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Take photo</button>
+          <button class="btn" id="scanUpload" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v4h16v-4"/></svg>Upload image</button>
+        </div>
+        <p class="scan-tip" style="margin-top:12px">Lay the receipt flat in good light with the whole list of items in the photo. You'll check the items before anything is added.</p>
+        <input type="file" id="scanFileCam" accept="image/*" capture="environment" hidden>
+        <input type="file" id="scanFile" accept="image/*" hidden>
+      </div>
+      <div id="scanBusy" hidden>
+        <div class="scan-shot"><img id="scanThumb" alt="Receipt photo"><div style="flex:1;min-width:0"><b id="scanStatus">Reading the receipt…</b><div class="progress"><span id="scanBar"></span></div><p class="scan-tip" style="margin-top:6px">The first scan on a device takes a little longer.</p></div></div>
+      </div>
+      <div id="scanResult" hidden>
+        <div class="rc-meta" id="scanMeta"></div>
+        <p class="warn" id="scanDup" hidden style="margin:0"></p>
+        <div class="rc-list" id="scanRows"></div>
+        <button class="addline" id="scanAddLine" type="button">+ Add an item by hand</button>
+        <p class="err" id="scanErr" hidden></p>
+        <details><summary>Show the text that was read</summary><pre id="scanText"></pre></details>
+        <div class="scan-actions"><button class="btn" id="scanAgain" type="button">Scan another</button><button class="btn primary" id="scanAdd" type="button">Add to order</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- receive one pack type -->
+<div class="scan" id="rcvUI" hidden role="dialog" aria-modal="true" aria-labelledby="rcvTitle">
+  <form class="scan-panel" id="rcvForm" autocomplete="off">
+    <div class="scan-head"><h2 id="rcvTitle">Add to stock</h2><button class="btn ghost" id="rcvClose" type="button">Close</button></div>
+    <div class="scan-body">
+      <div class="rcv-code" id="rcvCode"></div>
+      <div class="loading" id="rcvLoading" hidden><div class="spin"></div>Looking up this barcode…</div>
+      <div class="picker" id="rcvPicker" hidden>
+        <p class="scan-tip" id="rcvPickTip" style="margin:0">New barcode. Which item is this? It's remembered for next time.</p>
+        <input type="search" id="rcvSearch" placeholder="Search items, e.g. flour, milk" aria-label="Search items">
+        <div class="picklist" id="rcvList"></div>
+      </div>
+      <div id="rcvChosen" hidden>
+        <div class="rcv-mat"><span class="ico" id="rcvIco">📦</span><div style="min-width:0"><b id="rcvName"></b><small id="rcvMeta"></small></div><button class="btn ghost" id="rcvChange" type="button" style="margin-left:auto">Change</button></div>
+        <div class="amtrow" style="margin-top:12px">
+          <label>How many packs<input id="rcvPacks" type="number" inputmode="decimal" min="0" step="any" value="1"></label>
+          <label><span>Each pack <span id="rcvUnitLbl"></span></span><input id="rcvPackQty" type="number" inputmode="decimal" min="0" step="any"></label>
+        </div>
+        <p class="rcv-sum" id="rcvSum" style="margin:12px 0 0"></p>
+      </div>
+      <p class="err" id="rcvErr" hidden></p>
+      <div class="scan-actions"><button class="btn" id="rcvCancel" type="button">Cancel</button><button class="btn primary" id="rcvAdd" type="submit" disabled>Add to stock</button></div>
+    </div>
+  </form>
+</div>
+<!-- invoice -->
+<div class="scan" id="invUI" hidden role="dialog" aria-modal="true" aria-labelledby="invTitle">
+  <div class="scan-panel">
+    <div class="scan-head"><h2 id="invTitle">Scan a supplier invoice</h2><button class="btn ghost" id="invClose" type="button">Close</button></div>
+    <div class="scan-body">
+      <div id="invPick">
+        <div class="scan-pick">
+          <button class="btn" id="invCamera" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Take photo</button>
+          <button class="btn" id="invUpload" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v4h16v-4"/></svg>Upload image</button>
+        </div>
+        <p class="scan-tip" style="margin-top:12px">Photograph the list of items on the invoice or delivery note. You'll check every line before anything is added to stock.</p>
+        <input type="file" id="invFileCam" accept="image/*" capture="environment" hidden>
+        <input type="file" id="invFile" accept="image/*" hidden>
+      </div>
+      <div id="invBusy" hidden>
+        <div class="scan-shot"><img id="invThumb" alt="Invoice photo"><div style="flex:1;min-width:0"><b id="invStatus">Reading the invoice…</b><div class="progress"><span id="invBar"></span></div></div></div>
+      </div>
+      <div id="invResult" hidden>
+        <div class="rc-meta" id="invMeta"></div>
+        <div class="rc-list" id="invRows"></div>
+        <button class="addline" id="invAddLine" type="button">+ Add an item by hand</button>
+        <details><summary>Show the text that was read</summary><pre id="invText"></pre></details>
+        <p class="err" id="invErr" hidden></p>
+        <div class="scan-actions"><button class="btn" id="invAgain" type="button">Scan another</button><button class="btn primary" id="invAdd" type="button">Add to stock</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script src="../assets/core.js"></script>
+<script src="../assets/scan.js"></script>
+<script>
+(function(){
+'use strict';
+// Everything goes through public.cafe_api with this device's staff key (see assets/core.js).
+// Devices connected to the old Café Orders site on this domain are already connected (same saved key).
+var KEYS = CAFE.keyStore('cafe_orders_key');
+var API_KEY = (window.CAFE_CONFIG && window.CAFE_CONFIG.API_KEY) || KEYS.get();
+function savedKey(){ return KEYS.get(); }
+var call = CAFE.api(function(){ return API_KEY; });
+var $ = CAFE.$;
+
+/* ---------- helpers ---------- */
+var shop = { currency:'$', orderTypes:['Dine-in','Takeout','Pickup'], statuses:[] };
+var menu = [], cart = [], ref = '', orderType = '';
+function money(n){ return n === null || n === undefined ? '' : shop.currency + Number(n).toFixed(2); }
+function num(n){ var r = Math.round(n * 1000) / 1000; return String(r); }
+function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function uuid(){ return 'w-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
+var toastT;
+function toast(msg){ var t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function(){ t.hidden = true; }, 2600); }
+function ymd(d){ var p = function(x){ return String(x).padStart(2,'0'); }; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
+function timeOf(iso){ return iso ? new Date(iso).toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }) : ''; }
+function loading(){ var d = el('div','loading'); d.appendChild(el('div','spin')); d.appendChild(document.createTextNode('Loading…')); return d; }
+
+/* ---------- tabs ---------- */
+var view = 'new';
+document.querySelectorAll('nav button').forEach(function(b){
+  b.onclick = function(){ show(b.dataset.view); };
+});
+function show(v){
+  view = v;
+  document.querySelectorAll('nav button').forEach(function(b){ b.setAttribute('aria-selected', String(b.dataset.view === v)); });
+  ['new','orders','stock'].forEach(function(x){ $('v-'+x).hidden = x !== v; });
+  if (v !== 'stock' && CAFE_SCAN.running()){ CAFE_SCAN.stop(); stLiveOn(false); }
+  $('mobileBar').hidden = v !== 'new' || !$('doneUI').hidden;
+  if (v === 'orders') loadOrders();
+  if (v === 'stock'){ if (!API_KEY) return showConnect(); loadMaterials().catch(function(e){ toast(e.message); }); renderLog(); }
+}
+
+/* ---------- menu ---------- */
+var activeCat = 'All';
+var ICONS = [[/rtd|soda|bottle|can/i,'🥤'],[/drink|coffee|tea|beverage/i,'☕'],[/sweet|dessert|pastr|cake/i,'🥐'],[/savou?ry|empanada/i,'🥟'],
+  [/breakfast/i,'🍳'],[/sandwich/i,'🥪'],[/bread|bake/i,'🍞'],[/salad/i,'🥗'],[/juice|smoothie/i,'🧃']];
+function iconFor(cat, item){
+  var t = (item || '') + ' ' + cat;
+  if (/water/i.test(item || '')) return '💧';
+  if (/juice/i.test(item || '')) return '🧃';
+  if (/tea\b/i.test(item || '')) return '🍵';
+  if (/iced/i.test(item || '')) return '🧊';
+  if (/croissant/i.test(item || '')) return '🥐';
+  if (/cinnamon/i.test(item || '')) return '🌀';
+  if (/arepa|bono|almojabana/i.test(item || '')) return '🫓';
+  for (var i = 0; i < ICONS.length; i++) if (ICONS[i][0].test(cat)) return ICONS[i][1];
+  for (var j = 0; j < ICONS.length; j++) if (ICONS[j][0].test(t)) return ICONS[j][1];
+  return '🍽️';
+}
+function catIcon(c){ for (var i = 0; i < ICONS.length; i++) if (ICONS[i][0].test(c)) return ICONS[i][1]; return '🍽️'; }
+function loadMenu(){
+  call('menu').then(function(r){
+    if (!r || !r.ok) throw new Error(r && r.error || 'Could not load the menu');
+    shop = r; menu = r.items; $('connectUI').hidden = true;
+    $('shop').textContent = r.shop; document.title = r.shop;
+    $('mark').textContent = (r.shop || 'C').trim().charAt(0).toUpperCase();
+    orderType = r.orderTypes[0] || '';
+    renderTypes(); renderCats(); renderMenu(); renderCart();
+    $('menuLoading').hidden = true; $('orderUI').hidden = false;
+  }).catch(function(e){
+    var msg = String(e && e.message || e);
+    if (/key|connected/i.test(msg)) return showConnect(msg);
+    $('menuLoading').textContent = 'Couldn’t load the menu: ' + msg + '. Check the connection and reload.';
+  });
+}
+function renderCats(){
+  var cats = ['All'];
+  menu.forEach(function(m){ if (cats.indexOf(m.category) < 0) cats.push(m.category); });
+  var box = $('cats'); box.innerHTML = '';
+  cats.forEach(function(c){
+    var b = el('button','chip'); b.type = 'button'; if (c !== 'All') b.appendChild(el('span','',catIcon(c))); b.appendChild(el('span','',c)); b.setAttribute('aria-pressed', String(c === activeCat));
+    b.onclick = function(){ activeCat = c; renderCats(); renderMenu(); };
+    box.appendChild(b);
+  });
+}
+function renderMenu(){
+  var q = $('search').value.trim().toLowerCase();
+  var list = menu.filter(function(m){ return (activeCat === 'All' || m.category === activeCat) && (!q || m.item.toLowerCase().indexOf(q) >= 0 || m.category.toLowerCase().indexOf(q) >= 0); });
+  var box = $('menu'); box.innerHTML = '';
+  if (!list.length){ box.appendChild(el('p','empty', q ? 'Nothing matches “' + q + '”.' : 'No items in this category.')); return; }
+  var groups = {};
+  list.forEach(function(m){ (groups[m.category] = groups[m.category] || []).push(m); });
+  Object.keys(groups).forEach(function(cat){
+    if (activeCat === 'All' || q){ var h = el('div','cat',cat); h.appendChild(el('small','',String(groups[cat].length))); box.appendChild(h); }
+    var grid = el('div','grid');
+    groups[cat].forEach(function(m){
+      var inCart = cart.filter(function(l){ return l.item === m.item; }).reduce(function(s,l){ return s + l.qty; }, 0);
+      var b = el('button','item' + (inCart ? ' in' : '')); b.type = 'button';
+      b.setAttribute('aria-label', 'Add ' + m.item + (inCart ? ' (' + inCart + ' in order)' : ''));
+      b.appendChild(el('span','ico',iconFor(m.category, m.item)));
+      b.appendChild(el('b','',m.item));
+      var foot = el('span','foot'), info = el('span','');
+      if (m.price !== null) info.appendChild(el('span','price',money(m.price)));
+      if (!m.hasRecipe) info.appendChild(el('span','nr', (m.price !== null ? ' · ' : '') + 'no recipe yet'));
+      foot.appendChild(info);
+      foot.appendChild(el('span', inCart ? 'add inc' : 'add', inCart ? '×' + inCart : '+'));
+      b.appendChild(foot);
+      b.onclick = function(){ add(m); };
+      grid.appendChild(b);
+    });
+    box.appendChild(grid);
+  });
+}
+$('search').oninput = renderMenu;
+
+/* ---------- cart ---------- */
+function add(m){
+  if (!cart.length) ref = uuid();
+  var line = cart.filter(function(l){ return l.item === m.item && !l.note; })[0];
+  if (line) line.qty = Math.min(999, line.qty + 1); else cart.push({ item:m.item, price:m.price, qty:1, note:'' });
+  renderCart(); renderMenu();
+}
+function total(){
+  if (!cart.length || cart.some(function(l){ return l.price === null; })) return null;
+  return cart.reduce(function(s,l){ return s + l.price * l.qty; }, 0);
+}
+function count(){ return cart.reduce(function(s,l){ return s + l.qty; }, 0); }
+function renderCart(){
+  var box = $('lines'), focusMe = null; box.innerHTML = '';
+  if (!cart.length) box.appendChild(el('p','empty','Tap items on the menu to add them.'));
+  cart.forEach(function(l, i){
+    var row = el('div','line');
+    row.appendChild(el('div','n',l.item));
+    var st = el('div','stepper');
+    var minus = el('button','', '−'); minus.type='button'; minus.setAttribute('aria-label','One less ' + l.item);
+    var plus = el('button','', '+'); plus.type='button'; plus.setAttribute('aria-label','One more ' + l.item);
+    minus.onclick = function(){ l.qty -= 1; if (l.qty < 1) cart.splice(i,1); renderCart(); renderMenu(); };
+    plus.onclick = function(){ l.qty = Math.min(999, l.qty + 1); renderCart(); renderMenu(); };
+    st.appendChild(minus); st.appendChild(el('span','',String(l.qty))); st.appendChild(plus);
+    row.appendChild(st);
+    if (l.price !== null) row.appendChild(el('div','p', money(l.price * l.qty)));
+    if (l.noteOpen || l.note){
+      var inp = el('input','note'); inp.type='text'; inp.maxLength=200; inp.placeholder='Note, e.g. oat milk, no onions'; inp.value=l.note;
+      inp.oninput = function(){ l.note = inp.value; };
+      row.appendChild(inp);
+      if (l.noteOpen && !l.note) focusMe = inp;
+      l.noteOpen = false;
+    } else {
+      var nb = el('button','notebtn','+ Add note'); nb.type='button'; nb.onclick = function(){ l.noteOpen = true; renderCart(); };
+      row.appendChild(nb);
+    }
+    box.appendChild(row);
+  });
+  if (focusMe) focusMe.focus();
+  var t = total(), n = count();
+  $('placeBtn').disabled = !n;
+  $('placeLabel').textContent = n ? 'Place order · ' + n + ' item' + (n === 1 ? '' : 's') : 'Place order';
+  $('placeTotal').textContent = t === null ? '' : money(t);
+  $('cartTitle').textContent = n ? 'Current order · ' + n : 'Current order';
+  $('reviewBtn').disabled = !n;
+  $('reviewLabel').textContent = n ? 'Review order · ' + n + ' item' + (n === 1 ? '' : 's') : 'No items yet';
+  $('reviewTotal').textContent = t === null ? '' : money(t);
+  if (!n){ closeSheet(); addedScans = []; }
+}
+function renderTypes(){
+  var box = $('types'); box.innerHTML = '';
+  shop.orderTypes.forEach(function(t){
+    var b = el('button','',t); b.type='button'; b.setAttribute('aria-pressed', String(t === orderType));
+    b.onclick = function(){ orderType = t; renderTypes(); };
+    box.appendChild(b);
+  });
+}
+var clearArm = false;
+$('clearBtn').onclick = function(){
+  if (!cart.length) return;
+  if (!clearArm){ clearArm = true; $('clearBtn').textContent = 'Tap to clear'; setTimeout(function(){ clearArm = false; $('clearBtn').textContent = 'Clear'; }, 3000); return; }
+  clearArm = false; $('clearBtn').textContent = 'Clear';
+  resetOrder();
+};
+function resetOrder(){
+  cart = []; ref = ''; addedScans = []; $('customer').value = ''; $('notes').value = ''; $('placeErr').hidden = true;
+  orderType = shop.orderTypes[0] || ''; renderTypes(); renderCart(); renderMenu();
+}
+function openSheet(){ $('cart').classList.add('open'); $('shade').hidden = false; }
+function closeSheet(){ $('cart').classList.remove('open'); $('shade').hidden = true; }
+$('reviewBtn').onclick = openSheet;
+$('shade').onclick = closeSheet;
+$('grab').onclick = closeSheet;
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeSheet(); });
+function setHdr(){ document.documentElement.style.setProperty('--hdr', document.querySelector('header').offsetHeight + 'px'); }
+window.addEventListener('resize', setHdr); setHdr();
+
+/* ---------- receipt scan ---------- */
+var parseReceipt = CAFE.parseReceipt, rcQty = CAFE.rcQty;
+
+var scanRows = [], scanUnmatched = [], scanReceiptNo = '';
+var addedScans = [], scanLastSig = '';   // receipts already added to the current order: { receiptNo, sig }
+function scanSig(rows){ return rows.map(function(r){ return r.item + '×' + r.qty; }).sort().join('|'); }
+
+function scanStep(step){
+  $('scanPick').hidden = step !== 'pick'; $('scanBusy').hidden = step !== 'busy'; $('scanResult').hidden = step !== 'result';
+}
+function scanProgress(text, pct){ $('scanStatus').textContent = text; $('scanBar').style.width = Math.max(4, Math.min(100, pct)) + '%'; }
+function openScan(){ scanStep('pick'); $('scanUI').hidden = false; closeSheet(); setTimeout(function(){ $('scanCamera').focus(); }, 30); }
+function closeScan(){ $('scanUI').hidden = true; $('scanFile').value = ''; $('scanFileCam').value = ''; }
+$('scanBtn').onclick = openScan;
+$('scanClose').onclick = closeScan;
+$('scanUI').onclick = function(e){ if (e.target === $('scanUI')) closeScan(); };
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !$('scanUI').hidden) closeScan(); });
+$('scanCamera').onclick = function(){ $('scanFileCam').click(); };
+$('scanUpload').onclick = function(){ $('scanFile').click(); };
+$('scanAgain').onclick = function(){ scanStep('pick'); };
+$('scanAddLine').onclick = function(){
+  scanRows.push({ item: '', qty: 1, text: '', candidates: [], check: false, on: false });
+  renderScan();
+  var sels = $('scanRows').querySelectorAll('.rc-row select'); if (sels.length) sels[sels.length - 1].focus();
+};
+$('scanFile').onchange = $('scanFileCam').onchange = function(e){ var f = e.target.files && e.target.files[0]; if (f) readReceipt(f); };
+
+function readReceipt(file){
+  scanStep('busy'); $('scanThumb').removeAttribute('src');
+  CAFE.readImage(file, function(t, p){ scanProgress(t === 'Reading…' ? 'Reading the receipt…' : t, p); }).then(function(res){
+    var text = res.text; $('scanThumb').src = res.thumb;
+    var out = parseReceipt(text, menu);
+    scanRows = out.rows.map(function(x){ return Object.assign({ on: true }, x); });
+    scanUnmatched = out.unmatched; scanReceiptNo = out.receiptNo;
+    // Same receipt again? Warn and untick everything, so nothing is counted twice by accident.
+    var sig = scanSig(scanRows); scanLastSig = sig; var dup = addedScans.filter(function(a){ return (scanReceiptNo && a.receiptNo === scanReceiptNo) || (sig && a.sig === sig); })[0];
+    $('scanDup').hidden = !dup;
+    if (dup){
+      $('scanDup').textContent = (scanReceiptNo && dup.receiptNo === scanReceiptNo ? 'Receipt #' + scanReceiptNo + ' is already in this order.' : 'This looks like the same receipt you already added.')
+        + ' Its items are unticked. Tick only what isn’t in the order yet.';
+      scanRows.forEach(function(r){ r.on = false; });
+    }
+    $('scanText').textContent = text.trim() || '(no text found)';
+    renderScan(); scanStep('result');
+    if (scanReceiptNo && !dup) checkSavedReceipt(scanReceiptNo);
+  }).catch(function(e){
+    scanStep('pick'); toast(e.message || 'Couldn’t read that photo');
+  });
+}
+// Was this receipt already saved as an order in the last week? (The database also refuses it a second time.)
+function checkSavedReceipt(no){
+  var from = new Date(Date.now() - 7 * 864e5);
+  call('orders', { from: ymd(from), to: ymd(new Date()), limit: 1000 }).then(function(r){
+    if (!r || !r.ok || no !== scanReceiptNo || $('scanResult').hidden) return;
+    var o = r.orders.filter(function(x){ return x.ref === 'receipt-' + no; })[0];
+    if (!o) return;
+    $('scanDup').textContent = 'Receipt #' + no + ' was already saved as ' + o.id + ' (' + new Date(o.createdAt).toLocaleString([], { weekday:'short', hour:'numeric', minute:'2-digit' })
+      + '). Its items are unticked so it isn’t counted twice.';
+    $('scanDup').hidden = false;
+    scanRows.forEach(function(x){ x.on = false; }); renderScan();
+  }).catch(function(){});
+}
+function menuSelect(value, candidates){
+  var sel = el('select'); sel.setAttribute('aria-label', 'Menu item');
+  var none = el('option', '', 'Choose an item…'); none.value = ''; sel.appendChild(none);
+  var first = (candidates || []).filter(function(c){ return c; });
+  if (first.length > 1){
+    var g1 = el('optgroup'); g1.label = 'Best matches';
+    first.forEach(function(c){ var o = el('option', '', c); o.value = c; g1.appendChild(o); });
+    sel.appendChild(g1);
+  }
+  var g2 = el('optgroup'); g2.label = 'Whole menu';
+  menu.forEach(function(m){ var o = el('option', '', m.item); o.value = m.item; g2.appendChild(o); });
+  sel.appendChild(g2);
+  sel.value = value || '';
+  return sel;
+}
+function renderScan(){
+  var box = $('scanRows'); box.innerHTML = '';
+  var found = scanRows.filter(function(r){ return r.text; }).length;
+  $('scanMeta').textContent = (found ? 'Found ' + found + ' item' + (found === 1 ? '' : 's') + '. Check each one, then add them to the order.'
+      : 'No menu items found on this receipt. Add them by hand below, try a clearer photo, or tap items on the menu.')
+    + (scanReceiptNo ? ' Receipt #' + scanReceiptNo + ' will be saved with the order, so it can’t be entered twice.' : '');
+  scanRows.forEach(function(r){ box.appendChild(scanRow(r)); });
+  if (scanUnmatched.length){
+    var h = el('p', 'scan-tip', 'Lines that didn’t match the menu (pick an item to include one):'); box.appendChild(h);
+    scanUnmatched.forEach(function(t, i){
+      var r = { item: '', qty: rcQty(t).qty, text: t, candidates: [], check: false, on: false, extra: true };
+      box.appendChild(scanRow(r, function(){ scanRows.push(r); scanUnmatched.splice(i, 1); renderScan(); }));
+    });
+  }
+  updateScanAdd();
+}
+function scanRow(r, onPick){
+  var row = el('div', 'rc-row' + (r.check ? ' check' : '') + (r.on ? '' : ' off'));
+  var cb = el('input'); cb.type = 'checkbox'; cb.checked = r.on; cb.setAttribute('aria-label', 'Include this line');
+  cb.disabled = !r.item;
+  cb.onchange = function(){ r.on = cb.checked; row.classList.toggle('off', !r.on); updateScanAdd(); };
+  var sel = menuSelect(r.item, r.candidates);
+  sel.onchange = function(){
+    r.item = sel.value; r.check = false; r.on = !!r.item; cb.disabled = !r.item; cb.checked = r.on;
+    row.classList.remove('check'); row.classList.toggle('off', !r.on);
+    var h = row.querySelector('.hint'); if (h) h.remove();
+    if (onPick && r.item) onPick(); else updateScanAdd();
+  };
+  var q = el('input'); q.type = 'number'; q.min = 1; q.max = 999; q.step = 1; q.value = r.qty; q.setAttribute('aria-label', 'Quantity');
+  q.oninput = function(){ var v = parseInt(q.value, 10); r.qty = v >= 1 && v <= 999 ? v : r.qty; updateScanAdd(); };
+  var rm = el('button', 'rm', '✕'); rm.type = 'button'; rm.setAttribute('aria-label', 'Remove this line'); rm.title = 'Remove';
+  rm.onclick = function(){
+    var i = scanRows.indexOf(r);
+    if (i >= 0) scanRows.splice(i, 1); else { var j = scanUnmatched.indexOf(r.text); if (j >= 0) scanUnmatched.splice(j, 1); }
+    renderScan();
+  };
+  row.appendChild(cb); row.appendChild(sel); row.appendChild(q); row.appendChild(rm);
+  if (r.check && r.candidates.length > 1) row.appendChild(el('div', 'hint', 'Could be ' + r.candidates.join(' or ') + '. Pick the right one.'));
+  else if (r.check) row.appendChild(el('div', 'hint', 'Not sure about this one. Check it.'));
+  if (r.text) row.appendChild(el('div', 'src', '“' + r.text + '”'));
+  return row;
+}
+function scanPicked(){ return scanRows.filter(function(r){ return r.on && r.item; }); }
+function updateScanAdd(){
+  var n = scanPicked().reduce(function(s, r){ return s + r.qty; }, 0);
+  $('scanAdd').disabled = !n;
+  $('scanAdd').textContent = n ? 'Add ' + n + ' item' + (n === 1 ? '' : 's') + ' to order' : 'Add to order';
+}
+$('scanAdd').onclick = function(){
+  var picked = scanPicked(); if (!picked.length) return;
+  if (!cart.length) ref = uuid();
+  picked.forEach(function(r){
+    var m = menu.filter(function(x){ return x.item === r.item; })[0]; if (!m) return;
+    var line = cart.filter(function(l){ return l.item === m.item && !l.note; })[0];
+    if (line) line.qty = Math.min(999, line.qty + r.qty); else cart.push({ item: m.item, price: m.price, qty: r.qty, note: '' });
+  });
+  addedScans.push({ receiptNo: scanReceiptNo, sig: scanLastSig });
+  if (scanReceiptNo){
+    ref = 'receipt-' + scanReceiptNo;        // the same receipt scanned twice is saved once
+    var tag = 'Receipt #' + scanReceiptNo;
+    if ($('notes').value.indexOf(tag) < 0) $('notes').value = ($('notes').value ? $('notes').value + ' · ' : '') + tag;
+  }
+  renderCart(); renderMenu(); closeScan();
+  toast('Added ' + picked.length + ' line' + (picked.length === 1 ? '' : 's') + ' from the receipt');
+  if (window.matchMedia('(max-width:900px)').matches) openSheet();
+};
+
+/* ---------- place order ---------- */
+$('placeBtn').onclick = function(){
+  if (!cart.length) return;
+  var b = $('placeBtn'); b.disabled = true; $('placeLabel').textContent = 'Placing…'; $('placeErr').hidden = true;
+  call('createOrder', {
+    via: 'website', ref: ref, customer: $('customer').value.trim(), type: orderType, notes: $('notes').value.trim(),
+    items: cart.map(function(l){ return { item:l.item, qty:l.qty, note:l.note.trim() }; })
+  }).then(function(r){
+    if (!r || !r.ok) throw new Error(r && r.error || 'Order not placed');
+    showDone(r);
+    resetOrder(); closeSheet();
+    refreshCount();
+  }).catch(function(e){
+    $('placeErr').textContent = (e.message || e) + '. Your order is still here; tap Place order to try again.';
+    $('placeErr').hidden = false; renderCart();
+  });
+};
+function showDone(r){
+  var o = r.order;
+  $('doneId').textContent = o.id + (o.customer ? ' · ' + o.customer : '') + ' · ' + o.type;
+  $('doneSummary').textContent = o.summary + (o.total !== null ? ' · ' + money(o.total) : '');
+  $('doneWarn').hidden = !r.warning; $('doneWarn').textContent = r.warning || '';
+  var tb = $('doneCons'); tb.innerHTML = '';
+  (o.constituents || []).forEach(function(c){
+    var tr = el('tr');
+    tr.appendChild(el('td','',c.material));
+    tr.appendChild(el('td','muted',c.itemQty + '× ' + c.item));
+    tr.appendChild(el('td','num',num(c.total) + ' ' + c.unit));
+    tb.appendChild(tr);
+  });
+  if (!(o.constituents || []).length){ var tr = el('tr'); var td = el('td','muted','No recipes found for these items.'); td.colSpan = 3; tr.appendChild(td); tb.appendChild(tr); }
+  if (r.duplicate) toast('Already saved earlier as ' + o.id + ', so it wasn’t added again');
+  $('orderUI').hidden = true; $('doneUI').hidden = false; $('mobileBar').hidden = true;
+  window.scrollTo(0,0);
+}
+$('newBtn').onclick = function(){ $('doneUI').hidden = true; $('orderUI').hidden = false; $('mobileBar').hidden = false; };
+$('toOrdersBtn').onclick = function(){ $('doneUI').hidden = true; $('orderUI').hidden = false; show('orders'); };
+
+/* ---------- orders board ---------- */
+var oFilter = 'active';
+$('oDate').value = ymd(new Date());
+$('oDate').onchange = loadOrders;
+$('oRefresh').onclick = loadOrders;
+$('oFilter').onclick = function(e){
+  var f = e.target.dataset && e.target.dataset.f; if (!f) return;
+  oFilter = f;
+  document.querySelectorAll('#oFilter button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.f === f)); });
+  loadOrders();
+};
+var NEXT = { New:'Preparing', Preparing:'Ready', Ready:'Completed' };
+var NEXT_LABEL = { New:'Start preparing', Preparing:'Mark ready', Ready:'Complete' };
+var lastOrders = [], seenIds = null, freshIds = {};
+// A short chime + toast when a new online order arrives (checked every 20 seconds)
+var actx = null;
+function chime(){
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    [880, 1175].forEach(function(f, i){ var o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; o.connect(g); g.connect(actx.destination);
+      var t = actx.currentTime + i * 0.18; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3); o.start(t); o.stop(t + 0.32); });
+  }catch(e){}
+}
+document.addEventListener('pointerdown', function(){ try{ actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); }catch(e){} }, { once: true });
+function noticeNew(orders){
+  var ids = {}; orders.forEach(function(o){ ids[o.id] = 1; });
+  if (seenIds){
+    var fresh = orders.filter(function(o){ return !seenIds[o.id] && o.source === 'Online'; });
+    if (fresh.length){ chime(); toast('New online order' + (fresh.length > 1 ? 's' : '') + ': ' + fresh.map(function(o){ return o.customer; }).join(', ')); fresh.forEach(function(o){ freshIds[o.id] = 1; setTimeout(function(){ delete freshIds[o.id]; }, 60000); }); }
+  }
+  seenIds = Object.assign(seenIds || {}, ids);
+}
+function loadOrders(quiet){
+  var box = $('oList');
+  if (!quiet){ box.innerHTML = ''; box.appendChild(loading()); }
+  var status = oFilter === 'active' ? 'New,Preparing,Ready' : oFilter === 'all' ? '' : oFilter;
+  return call('orders', { date: $('oDate').value || ymd(new Date()), status: status, detail: true }).then(function(r){
+    if (!r || !r.ok) throw new Error(r && r.error || 'Could not load orders');
+    if (oFilter === 'active') noticeNew(r.orders);
+    lastOrders = r.orders; renderOrders();
+    if ($('oDate').value === ymd(new Date())) setCount(oFilter === 'active' ? r.orders.length : null);
+  }).catch(function(e){ if (!quiet){ box.innerHTML = ''; box.appendChild(el('p','empty','Couldn’t load orders: ' + (e.message || e))); } });
+}
+function renderOrders(){
+  var box = $('oList'); box.innerHTML = '';
+  if (!lastOrders.length){ box.appendChild(el('p','empty', oFilter === 'active' ? 'No open orders right now.' : 'No orders for this filter.')); return; }
+  var grid = el('div','cards');
+  lastOrders.slice().sort(function(a,b){ return oFilter === 'active' ? a.createdAt.localeCompare(b.createdAt) : b.createdAt.localeCompare(a.createdAt); })
+  .forEach(function(o){
+    var c = el('article','ocard s-' + o.status + (freshIds[o.id] ? ' isnew' : ''));
+    var top = el('div','top'); var left = el('div','');
+    left.appendChild(el('div','who', o.customer || 'Walk-in'));
+    if (o.source === 'Online'){ var on = el('span','pill online','Online'); on.style.marginLeft = '0'; left.appendChild(on); }
+    left.appendChild(el('div','meta', timeOf(o.createdAt) + ' · ' + o.type));
+    top.appendChild(left); top.appendChild(el('span','pill s-' + o.status, o.status));
+    c.appendChild(top);
+    var ul = el('ul');
+    (o.items || []).forEach(function(it){ var li = el('li'); li.appendChild(el('span','q', it.qty + '×')); li.appendChild(el('span','', it.item)); if (it.note){ li.appendChild(document.createTextNode(' ')); li.appendChild(el('small','', '(' + it.note + ')')); } ul.appendChild(li); });
+    c.appendChild(ul);
+    if (o.notes) c.appendChild(el('div','meta','Note: ' + o.notes));
+    var meta = el('div','meta'); meta.appendChild(el('span','oid',o.id));
+    if (o.total !== null) meta.appendChild(document.createTextNode(' · ' + money(o.total)));
+    if (o.source && o.source !== 'Website' && o.source !== 'Counter' && o.source !== 'Online') meta.appendChild(document.createTextNode(' · ' + o.source));
+    c.appendChild(meta);
+    if ((o.constituents || []).length){
+      var d = el('details'); d.appendChild(el('summary','','Ingredients used (' + o.constituents.length + ')'));
+      var t = el('table'); var tb = el('tbody');
+      o.constituents.forEach(function(x){ var tr = el('tr'); tr.appendChild(el('td','',x.material)); tr.appendChild(el('td','num',num(x.total) + ' ' + x.unit)); tb.appendChild(tr); });
+      t.appendChild(tb); d.appendChild(t); c.appendChild(d);
+    }
+    var act = el('div','actions');
+    if (NEXT[o.status]){
+      var nb = el('button','btn primary',NEXT_LABEL[o.status]); nb.type='button';
+      nb.onclick = function(){ setStatus(o, NEXT[o.status], nb); };
+      act.appendChild(nb);
+    }
+    if (o.status !== 'Completed' && o.status !== 'Cancelled'){
+      var cb = el('button','btn','Cancel'); cb.type='button'; var armed = false;
+      cb.onclick = function(){
+        if (!armed){ armed = true; cb.textContent = 'Tap again to cancel'; setTimeout(function(){ armed = false; cb.textContent = 'Cancel'; }, 3000); return; }
+        setStatus(o, 'Cancelled', cb);
+      };
+      act.appendChild(cb);
+    }
+    if (o.status === 'Cancelled'){
+      var rb = el('button','btn','Restore'); rb.type='button'; rb.onclick = function(){ setStatus(o, 'New', rb); }; act.appendChild(rb);
+    }
+    if (act.children.length) c.appendChild(act);
+    grid.appendChild(c);
+  });
+  box.appendChild(grid);
+}
+function setStatus(o, status, btn){
+  btn.disabled = true;
+  call('updateStatus', { id:o.id, status:status }).then(function(r){
+    if (!r || !r.ok) throw new Error(r && r.error || 'Not updated');
+    toast(o.id + ' → ' + status);
+    return loadOrders(true);
+  }).catch(function(e){ btn.disabled = false; toast('Not updated: ' + (e.message || e)); });
+}
+function setCount(n){ var c = $('activeCount'); if (n === null) return; c.textContent = String(n); c.hidden = !n; }
+function refreshCount(){
+  call('orders', { date: ymd(new Date()), status:'New,Preparing,Ready' }).then(function(r){ if (r && r.ok){ setCount(r.count); noticeNew(r.orders); } }).catch(function(){});
+}
+setInterval(function(){
+  if (document.hidden) return;
+  if (view === 'orders' && oFilter === 'active') loadOrders(true); else refreshCount();
+}, 20000);
+
+/* ---------- stock in: scan a delivery pack (or an invoice) and add it to stock ---------- */
+var materials = null, rcv = null;
+var LOG = 'cafe_stock_log';
+function loadMaterials(){
+  if (materials) return Promise.resolve(materials);
+  return call('materials').then(function(r){
+    if (!r || !r.ok) throw new Error(r && r.error || 'Could not load items');
+    materials = r.materials; return materials;
+  });
+}
+function matById(id){ return (materials || []).filter(function(m){ return m.materialId === id; })[0]; }
+var MAT_ICONS = [[/coffee|espresso|bean/i,'☕'],[/milk|cream|dairy|cheese|butter|yogurt|egg/i,'🥛'],[/flour|sugar|starch|baking|yeast|salt/i,'🌾'],
+  [/meat|chicken|beef|ham|turkey|bacon|protein/i,'🍗'],[/fruit|apple|berr|lemon|lime|orange/i,'🍋'],[/veg|onion|tomato|pepper|lettuce|herb|garlic|potato/i,'🥬'],
+  [/cup|lid|box|bag|napkin|packag|label|paper|wrap|glove|soap|towel/i,'📦'],[/water|soda|juice|drink|beverage/i,'🥤'],[/oil|spice|pepper|vinegar/i,'🫙']];
+function matIcon(m){ var t = m ? m.name + ' ' + m.category : ''; for (var i = 0; i < MAT_ICONS.length; i++) if (MAT_ICONS[i][0].test(t)) return MAT_ICONS[i][1]; return '📦'; }
+
+// live camera
+function stLiveOn(on){
+  $('stVideo').hidden = !on; $('stFrame').hidden = !on; $('stGuide').hidden = !on; $('stIdle').hidden = on;
+  $('stLiveLabel').textContent = on ? 'Stop scanning' : 'Start scanning';
+}
+$('stLive').onclick = function(){
+  if (CAFE_SCAN.running()){ CAFE_SCAN.stop(); stLiveOn(false); return; }
+  stLiveOn(true); $('stGuide').textContent = 'Starting the camera…';
+  CAFE_SCAN.start($('stVideo'), function(r){
+    if (!$('rcvUI').hidden) return;              // a pack is open: don't start another
+    $('stFrame').classList.add('got'); setTimeout(function(){ $('stFrame').classList.remove('got'); }, 600);
+    if (navigator.vibrate) navigator.vibrate(60);
+    lookupCode(r.code);
+  }, function(msg){ $('stGuide').textContent = msg; }).catch(function(){
+    stLiveOn(false); toast('Camera is blocked. Allow it in the browser settings, or use Photo of barcode.');
+  });
+};
+document.addEventListener('visibilitychange', function(){ if (document.hidden && CAFE_SCAN.running()){ CAFE_SCAN.stop(); stLiveOn(false); } });
+$('stPhoto').onclick = function(){ $('stPhotoFile').click(); };
+$('stPhotoFile').onchange = function(e){
+  var f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+  toast('Reading the barcode…');
+  CAFE_SCAN.decodeFile(f).then(function(r){
+    if (r) lookupCode(r.code); else toast('No barcode found in that photo. Try closer, or type the number.');
+  }).catch(function(err){ toast(err.message || 'Couldn’t read that photo'); });
+};
+$('stType').onclick = function(){ $('stTypeForm').hidden = !$('stTypeForm').hidden; if (!$('stTypeForm').hidden) $('stCode').focus(); };
+$('stTypeForm').onsubmit = function(e){ e.preventDefault(); var v = $('stCode').value.trim(); if (!v) return; $('stCode').value = ''; lookupCode(CAFE_SCAN.canon(v)); };
+$('stPick').onclick = function(){ openRcv({ code: '' }); };
+
+// the receive card
+function openRcv(o){
+  rcv = { code: o.code || '', material: null, known: false };
+  $('rcvUI').hidden = false; $('rcvErr').hidden = true;
+  $('rcvCode').textContent = o.code ? 'Barcode ' + o.code : 'No barcode';
+  $('rcvTitle').textContent = 'Add to stock';
+  $('rcvLoading').hidden = !o.loading; $('rcvPicker').hidden = true; $('rcvChosen').hidden = true; $('rcvAdd').disabled = true;
+  if (!o.loading) showPicker();
+}
+function closeRcv(){ $('rcvUI').hidden = true; rcv = null; }
+$('rcvClose').onclick = closeRcv; $('rcvCancel').onclick = closeRcv;
+$('rcvUI').onclick = function(e){ if (e.target === $('rcvUI')) closeRcv(); };
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !$('rcvUI').hidden) closeRcv(); });
+function lookupCode(code){
+  openRcv({ code: code, loading: true });
+  Promise.all([loadMaterials(), call('barcode', { code: code })]).then(function(res){
+    var r = res[1];
+    if (!rcv || rcv.code !== code) return;
+    $('rcvLoading').hidden = true;
+    if (!r || !r.ok) throw new Error(r && r.error || 'Lookup failed');
+    if (r.found){ rcv.known = true; choose(matById(r.materialId) || { materialId: r.materialId, name: r.name, unit: r.unit, category: r.category, packSize: r.packSize }, r.packQty, r.onHand); }
+    else showPicker();
+  }).catch(function(e){ if (rcv){ $('rcvLoading').hidden = true; $('rcvErr').textContent = e.message || String(e); $('rcvErr').hidden = false; showPicker(); } });
+}
+function showPicker(){
+  loadMaterials().then(function(){
+    $('rcvPicker').hidden = false; $('rcvChosen').hidden = true; $('rcvAdd').disabled = true;
+    $('rcvPickTip').textContent = rcv && rcv.code ? 'New barcode. Which item is this? It’s remembered for next time.' : 'Which item came in?';
+    $('rcvSearch').value = ''; renderPickList(); setTimeout(function(){ $('rcvSearch').focus(); }, 30);
+  }).catch(function(e){ $('rcvErr').textContent = e.message; $('rcvErr').hidden = false; });
+}
+$('rcvSearch').oninput = renderPickList;
+function renderPickList(){
+  var q = $('rcvSearch').value.trim().toLowerCase(), box = $('rcvList'); box.innerHTML = '';
+  var list = (materials || []).filter(function(m){ return !q || (m.name + ' ' + m.category + ' ' + m.materialId + ' ' + m.supplier).toLowerCase().indexOf(q) >= 0; });
+  if (!list.length){ box.appendChild(el('p','empty','No item matches “' + q + '”.')); return; }
+  var cat = null;
+  list.forEach(function(m){
+    if (m.category !== cat){ cat = m.category; box.appendChild(el('div','grp',cat || 'Other')); }
+    var b = el('button'); b.type = 'button';
+    b.appendChild(el('span','',m.name)); b.appendChild(el('small','',m.packSize || m.unit));
+    b.onclick = function(){ choose(m); };
+    box.appendChild(b);
+  });
+}
+function choose(m, packQty, onHand){
+  rcv.material = m;
+  $('rcvPicker').hidden = true; $('rcvChosen').hidden = false;
+  $('rcvIco').textContent = matIcon(m); $('rcvName').textContent = m.name;
+  $('rcvMeta').textContent = [m.category, m.packSize].filter(Boolean).join(' · ') + (rcv.known ? ' · saved barcode' : '');
+  $('rcvChange').hidden = false;
+  $('rcvPacks').value = 1;
+  $('rcvPackQty').value = packQty || m.packQty || '';
+  $('rcvUnitLbl').textContent = '(' + m.unit + ')';
+  rcv.onHand = onHand;
+  if (onHand === undefined) call('stock', {}).then(function(r){
+    if (!rcv || rcv.material !== m || !r || !r.ok) return;
+    var row = r.materials.filter(function(x){ return x.materialId === m.materialId; })[0];
+    rcv.onHand = row ? row.onHand : 0; rcvSum();
+  }).catch(function(){});
+  rcvSum();
+  setTimeout(function(){ $('rcvPacks').focus(); $('rcvPacks').select(); }, 30);
+}
+$('rcvChange').onclick = function(){ rcv.known = false; showPicker(); };
+$('rcvPacks').oninput = rcvSum; $('rcvPackQty').oninput = rcvSum;
+function rcvAmount(){ var p = parseFloat($('rcvPacks').value), q = parseFloat($('rcvPackQty').value); return p > 0 && q > 0 ? p * q : 0; }
+function rcvSum(){
+  if (!rcv || !rcv.material) return;
+  var a = rcvAmount(), m = rcv.material;
+  $('rcvAdd').disabled = !a;
+  $('rcvSum').hidden = !a;
+  $('rcvSum').textContent = a ? 'Adds ' + num(a) + ' ' + m.unit + (rcv.onHand !== undefined && rcv.onHand !== null ? ' · on hand ' + num(Math.max(0, rcv.onHand)) + ' → ' + num(Math.max(0, rcv.onHand) + a) + ' ' + m.unit : '') : '';
+  $('rcvAdd').textContent = a ? 'Add ' + num(parseFloat($('rcvPacks').value)) + ' pack' + (parseFloat($('rcvPacks').value) === 1 ? '' : 's') + ' to stock' : 'Add to stock';
+}
+$('rcvForm').onsubmit = function(e){
+  e.preventDefault();
+  if (!rcv || !rcv.material || !rcvAmount()) return;
+  var m = rcv.material, packs = parseFloat($('rcvPacks').value), packQty = parseFloat($('rcvPackQty').value), code = rcv.code;
+  $('rcvAdd').disabled = true; $('rcvErr').hidden = true;
+  call('receive', { lines: [{ materialId: m.materialId, packs: packs, packQty: packQty, barcode: code || undefined, label: m.packSize || '', ref: uuid() }] })
+  .then(function(r){
+    if (!r || !r.ok) throw new Error(r && r.error || 'Not saved');
+    var oh = r.onHand && r.onHand[m.materialId];
+    logAdd({ name: m.name, qty: packs * packQty, unit: m.unit, packs: packs, onHand: oh, code: code, at: Date.now() });
+    toast('Added ' + num(packs) + ' × ' + m.name + (oh !== undefined ? ' · now ' + num(oh) + ' ' + m.unit : ''));
+    closeRcv();
+  }).catch(function(err){ $('rcvErr').textContent = 'Not saved: ' + (err.message || err); $('rcvErr').hidden = false; $('rcvAdd').disabled = false; });
+};
+
+// what this device received today
+function logGet(){ try{ var l = JSON.parse(localStorage.getItem(LOG) || '[]'); var today = ymd(new Date()); return l.filter(function(x){ return ymd(new Date(x.at)) === today; }); }catch(e){ return []; } }
+function logAdd(x){ var l = logGet(); l.unshift(x); try{ localStorage.setItem(LOG, JSON.stringify(l.slice(0, 100))); }catch(e){} renderLog(); }
+function renderLog(){
+  var l = logGet(), box = $('stLog'); box.innerHTML = '';
+  $('stLogCount').textContent = l.length ? l.length + ' today' : '';
+  if (!l.length){ box.appendChild(el('p','empty','Nothing received yet today. Scanned packs show up here.')); return; }
+  l.forEach(function(x){
+    var r = el('div','logrow'); r.appendChild(el('b','',x.name)); r.appendChild(el('span','amt','+' + num(x.qty) + ' ' + x.unit));
+    r.appendChild(el('small','', timeOf(new Date(x.at).toISOString()) + (x.packs ? ' · ' + num(x.packs) + ' pack' + (x.packs === 1 ? '' : 's') : '') + (x.onHand !== undefined && x.onHand !== null ? ' · on hand ' + num(x.onHand) + ' ' + x.unit : '') + (x.invoice ? ' · invoice ' + x.invoice : '')));
+    box.appendChild(r);
+  });
+}
+
+/* ---------- invoice scan ---------- */
+var invRows = [], invUnmatched = [], invNo = '';
+function invStep(s){ $('invPick').hidden = s !== 'pick'; $('invBusy').hidden = s !== 'busy'; $('invResult').hidden = s !== 'result'; }
+$('stInvoice').onclick = function(){ if (CAFE_SCAN.running()){ CAFE_SCAN.stop(); stLiveOn(false); } invStep('pick'); $('invUI').hidden = false; loadMaterials().catch(function(){}); };
+$('invClose').onclick = function(){ $('invUI').hidden = true; };
+$('invUI').onclick = function(e){ if (e.target === $('invUI')) $('invUI').hidden = true; };
+$('invCamera').onclick = function(){ $('invFileCam').click(); };
+$('invUpload').onclick = function(){ $('invFile').click(); };
+$('invAgain').onclick = function(){ invStep('pick'); };
+$('invFile').onchange = $('invFileCam').onchange = function(e){ var f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) readInvoice(f); };
+function invProgress(t, p){ $('invStatus').textContent = t === 'Reading…' ? 'Reading the invoice…' : t; $('invBar').style.width = Math.max(4, Math.min(100, p)) + '%'; }
+function readInvoice(file){
+  invStep('busy'); $('invThumb').removeAttribute('src');
+  Promise.all([loadMaterials(), CAFE.readImage(file, invProgress)]).then(function(res){
+    var text = res[1].text; $('invThumb').src = res[1].thumb;
+    var out = CAFE.parseReceipt(text, materials.map(function(m){ return { item: m.name, category: m.category, id: m.materialId }; }));
+    invNo = out.receiptNo;
+    invRows = out.rows.map(function(x){
+      var m = materials.filter(function(mm){ return mm.name === x.item; })[0];
+      return { materialId: m ? m.materialId : '', packs: x.qty, packQty: m ? m.packQty : '', text: x.text, check: x.check,
+               candidates: (x.candidates || []).map(function(n){ var c = materials.filter(function(mm){ return mm.name === n; })[0]; return c ? c.materialId : ''; }).filter(Boolean), on: !!m && !x.check };
+    });
+    invUnmatched = out.unmatched;
+    $('invText').textContent = text.trim() || '(no text found)';
+    renderInv(); invStep('result');
+  }).catch(function(e){ invStep('pick'); toast(e.message || 'Couldn’t read that photo'); });
+}
+function matSelect(value, candidates){
+  var sel = el('select'); sel.setAttribute('aria-label','Item');
+  var o0 = el('option','','Choose an item…'); o0.value = ''; sel.appendChild(o0);
+  if (candidates && candidates.length > 1){
+    var g = el('optgroup'); g.label = 'Best matches';
+    candidates.forEach(function(id){ var m = matById(id); if (m){ var o = el('option','',m.name); o.value = id; g.appendChild(o); } });
+    sel.appendChild(g);
+  }
+  var cat = null, grp = null;
+  materials.forEach(function(m){
+    if (m.category !== cat){ cat = m.category; grp = el('optgroup'); grp.label = cat || 'Other'; sel.appendChild(grp); }
+    var o = el('option','',m.name + (m.packSize ? ' · ' + m.packSize : '')); o.value = m.materialId; grp.appendChild(o);
+  });
+  sel.value = value || '';
+  return sel;
+}
+function renderInv(){
+  var box = $('invRows'); box.innerHTML = '';
+  var found = invRows.filter(function(r){ return r.text; }).length;
+  $('invMeta').textContent = (found ? 'Found ' + found + ' line' + (found === 1 ? '' : 's') + ' that match your items. Check the item, number of packs and pack size.' : 'No lines matched your items. Add them by hand below, or try a clearer photo.')
+    + (invNo ? ' Invoice #' + invNo + ': scanning it again won’t add it twice.' : '');
+  invRows.forEach(function(r){ box.appendChild(invRow(r)); });
+  if (invUnmatched.length){
+    box.appendChild(el('p','scan-tip','Lines that didn’t match (pick an item to include one):'));
+    invUnmatched.forEach(function(t, i){
+      var r = { materialId: '', packs: CAFE.rcQty(t).qty, packQty: '', text: t, on: false };
+      box.appendChild(invRow(r, function(){ invRows.push(r); invUnmatched.splice(i, 1); renderInv(); }));
+    });
+  }
+  updateInvAdd();
+}
+function invRow(r, onPick){
+  var row = el('div','inv-row' + (r.check ? ' check' : '') + (r.on ? '' : ' off'));
+  var cb = el('input'); cb.type = 'checkbox'; cb.checked = r.on; cb.disabled = !r.materialId; cb.setAttribute('aria-label','Include this line');
+  cb.onchange = function(){ r.on = cb.checked; row.classList.toggle('off', !r.on); updateInvAdd(); };
+  var sel = matSelect(r.materialId, r.candidates);
+  var rm = el('button','btn ghost','✕'); rm.type = 'button'; rm.setAttribute('aria-label','Remove this line');
+  rm.onclick = function(){ var i = invRows.indexOf(r); if (i >= 0) invRows.splice(i, 1); else { var j = invUnmatched.indexOf(r.text); if (j >= 0) invUnmatched.splice(j, 1); } renderInv(); };
+  var nums = el('div','nums');
+  var packs = el('input'); packs.type = 'number'; packs.min = 0; packs.step = 'any'; packs.value = r.packs; packs.setAttribute('aria-label','Packs');
+  var pq = el('input'); pq.type = 'number'; pq.min = 0; pq.step = 'any'; pq.value = r.packQty; pq.setAttribute('aria-label','Amount in each pack');
+  var unit = el('span','', ''), total = el('b','', '');
+  function paint(){ var m = matById(r.materialId); unit.textContent = m ? m.unit + ' each' : ''; var t = (parseFloat(r.packs) || 0) * (parseFloat(r.packQty) || 0); total.textContent = m && t ? '= ' + num(t) + ' ' + m.unit : ''; }
+  packs.oninput = function(){ r.packs = packs.value; paint(); updateInvAdd(); };
+  pq.oninput = function(){ r.packQty = pq.value; paint(); updateInvAdd(); };
+  sel.onchange = function(){
+    r.materialId = sel.value; var m = matById(r.materialId);
+    if (m && !r.packQty){ r.packQty = m.packQty; pq.value = m.packQty || ''; }
+    r.on = !!m; r.check = false; cb.disabled = !m; cb.checked = r.on; row.classList.remove('check'); row.classList.toggle('off', !r.on);
+    paint(); if (onPick && m) onPick(); else updateInvAdd();
+  };
+  nums.appendChild(packs); nums.appendChild(el('span','','packs ×')); nums.appendChild(pq); nums.appendChild(unit); nums.appendChild(total);
+  row.appendChild(cb); row.appendChild(sel); row.appendChild(rm); row.appendChild(el('span',''));
+  row.appendChild(nums);
+  if (r.check) row.appendChild(el('div','src', r.candidates && r.candidates.length > 1 ? 'Could be several items. Pick the right one, then tick it.' : 'Not sure about this one. Check the item, then tick it.'));
+  if (r.text) row.appendChild(el('div','src','“' + r.text + '”'));
+  paint();
+  return row;
+}
+function invPicked(){ return invRows.filter(function(r){ return r.on && r.materialId && parseFloat(r.packs) > 0 && parseFloat(r.packQty) > 0; }); }
+function updateInvAdd(){ var n = invPicked().length; $('invAdd').disabled = !n; $('invAdd').textContent = n ? 'Add ' + n + ' line' + (n === 1 ? '' : 's') + ' to stock' : 'Add to stock'; }
+$('invAddLine').onclick = function(){ invRows.push({ materialId: '', packs: 1, packQty: '', text: '', on: false }); renderInv(); var s = $('invRows').querySelectorAll('select'); if (s.length) s[s.length - 1].focus(); };
+$('invAdd').onclick = function(){
+  var picked = invPicked(); if (!picked.length) return;
+  $('invAdd').disabled = true; $('invErr').hidden = true;
+  // with an invoice number, each line gets a fixed id, so the same invoice can't be added twice
+  var lines = picked.map(function(r, i){ return { materialId: r.materialId, packs: parseFloat(r.packs), packQty: parseFloat(r.packQty),
+    ref: invNo ? 'inv-' + invNo + '-' + r.materialId : uuid() }; });
+  call('receive', { lines: lines, note: invNo ? 'Invoice #' + invNo : 'Invoice scan' }).then(function(r){
+    if (!r || !r.ok) throw new Error(r && r.error || 'Not saved');
+    r.received.forEach(function(x){ var l = lines.filter(function(y){ return y.materialId === x.materialId; })[0];
+      logAdd({ name: x.name, qty: x.qty, unit: x.unit, packs: l && l.packs, onHand: r.onHand[x.materialId], invoice: invNo, at: Date.now() }); });
+    toast(r.duplicates && !r.received.length ? 'Invoice #' + invNo + ' was already added, so nothing changed'
+      : 'Added ' + r.received.length + ' line' + (r.received.length === 1 ? '' : 's') + ' to stock' + (r.duplicates ? ' (' + r.duplicates + ' were already in)' : ''));
+    $('invUI').hidden = true;
+  }).catch(function(err){ $('invErr').textContent = 'Not saved: ' + (err.message || err); $('invErr').hidden = false; $('invAdd').disabled = false; });
+};
+renderLog();
+
+/* ---------- connecting a device ---------- */
+function showConnect(msg){
+  if (view !== 'new') show('new');
+  $('menuLoading').hidden = true; $('orderUI').hidden = true; $('connectUI').hidden = false; $('mobileBar').hidden = true;
+  $('cErr').hidden = !msg; $('cErr').textContent = msg || '';
+}
+$('connectUI').onsubmit = function(e){
+  e.preventDefault();
+  var key = $('cKey').value.trim();
+  API_KEY = key; $('cBtn').disabled = true; $('cErr').hidden = true;
+  call('menu').then(function(r){
+    if (!r || !r.ok) throw new Error(r && r.error || 'Not connected');
+    KEYS.set(key);
+    location.reload();
+  }).catch(function(err){ $('cErr').textContent = 'Couldn’t connect: ' + (err.message || err); $('cErr').hidden = false; $('cBtn').disabled = false; });
+};
+$('disconnectBtn').hidden = !savedKey();
+var discArm = false;
+$('disconnectBtn').onclick = function(){
+  if (!discArm){ discArm = true; $('disconnectBtn').textContent = 'Tap again to disconnect'; setTimeout(function(){ discArm = false; $('disconnectBtn').textContent = 'Disconnect this device'; }, 3000); return; }
+  KEYS.clear();
+  location.reload();
+};
+
+/* ---------- start ---------- */
+$('today').textContent = new Date().toLocaleDateString([], { weekday:'long', month:'long', day:'numeric' });
+if (!API_KEY) showConnect();
+else { loadMenu(); refreshCount(); }
+})();
+</script>
+</body>
+</html>

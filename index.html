@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Order · Café</title>
+<meta name="description" content="Order ahead and pick up at the café.">
+<meta name="theme-color" content="#f6f0e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17110d" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="assets/app.css">
+<style>
+/* Customer site: no tab bar, so nothing sits under the order button on phones */
+@media (max-width:700px){ :root{ --nav-h:0px } }
+.hero{max-width:1240px;margin:0 auto;padding:22px max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+.hero h2{margin:0;font-family:var(--serif);font-size:clamp(1.7rem,4vw,2.4rem);letter-spacing:-.01em;line-height:1.1}
+.hero p{margin:6px 0 0;color:var(--muted)}
+.closed{background:var(--prep-soft);color:var(--prep);border-radius:14px;padding:12px 14px;font-weight:600;margin-top:14px}
+.form label .req{color:var(--accent)}
+.myorder{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--st,var(--new));border-radius:16px;padding:12px 14px;margin-top:14px;box-shadow:var(--shadow)}
+.myorder b{font-family:var(--serif);font-size:1.05rem}
+.myorder small{display:block;color:var(--muted)}
+.track{max-width:560px;margin:16px auto;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:26px 22px;box-shadow:var(--shadow);text-align:center}
+.track .num{font-family:var(--mono);font-size:.95rem;color:var(--muted)}
+.track h2{margin:6px 0 4px;font-family:var(--serif);font-size:clamp(1.6rem,6vw,2.2rem);line-height:1.1}
+.track .sum{color:var(--muted);margin:0 0 20px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 18px;padding:0;list-style:none;position:relative}
+.steps li{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.78rem;font-weight:600;color:var(--muted);position:relative}
+.steps li::before{content:"";position:absolute;top:13px;right:50%;width:100%;height:3px;background:var(--line);z-index:0}
+.steps li:first-child::before{display:none}
+.steps .dot{width:28px;height:28px;border-radius:50%;background:var(--soft);border:2px solid var(--line);display:grid;place-items:center;position:relative;z-index:1;font-size:.8rem}
+.steps li.on{color:var(--ink)} .steps li.on .dot{background:var(--ready);border-color:var(--ready);color:#fff}
+.steps li.on::before{background:var(--ready)}
+.steps li.now .dot{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 0 0 6px var(--accent-soft)}
+.track .msg{font-size:1.05rem;font-weight:600;margin:0 0 6px}
+.track .when{color:var(--muted);font-size:.86rem;margin:0 0 18px}
+.foot{max-width:1240px;margin:28px auto 0;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));color:var(--muted);font-size:.8rem;display:flex;gap:14px}
+.foot a{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><div class="mark" id="mark">C</div><div><h1 id="shop">Café</h1><small>Order ahead</small></div></div>
+  </div>
+</header>
+
+<div class="hero" id="hero">
+  <h2>Order ahead, skip the line.</h2>
+  <p>Pick your items, tell us your name, and pay when you collect.</p>
+  <div class="closed" id="closedMsg" hidden>Online ordering is paused right now. You can still order at the counter.</div>
+  <div class="myorder" id="myOrder" hidden><div><b id="myOrderTitle"></b><small id="myOrderSub"></small></div><button class="btn" id="myOrderBtn" type="button">Track</button></div>
+</div>
+
+<main>
+  <section id="v-order">
+    <div class="loading" id="menuLoading"><div class="spin"></div>Loading the menu…</div>
+    <p class="err" id="menuErr" hidden></p>
+    <div class="order" id="orderUI" hidden>
+      <div>
+        <div class="sticky-tools">
+          <div class="searchbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="search" id="search" type="search" placeholder="Search the menu" autocomplete="off" aria-label="Search the menu"></div>
+          <div class="chips" id="cats"></div>
+        </div>
+        <div id="menu"></div>
+      </div>
+      <aside class="cart" id="cart" aria-label="Your order">
+        <button class="grab" id="grab" type="button" aria-label="Close your order"></button>
+        <div class="cart-head"><h2 id="cartTitle">Your order</h2><button class="btn ghost" id="clearBtn" type="button">Clear</button></div>
+        <div class="lines" id="lines"></div>
+        <form class="form" id="orderForm" autocomplete="on">
+          <label><span>Your name <span class="req">*</span></span><input id="customer" name="name" type="text" maxlength="60" autocomplete="given-name" required placeholder="So we can call you"></label>
+          <label>Phone <input id="phone" name="tel" type="tel" maxlength="25" autocomplete="tel" placeholder="Optional, in case we need to reach you"></label>
+          <div class="seg" id="types" role="group" aria-label="Pickup or dine in"></div>
+          <label>Notes <textarea id="notes" rows="1" maxlength="300" placeholder="Optional, e.g. arriving at 9:30"></textarea></label>
+          <p class="err" id="placeErr" hidden></p>
+          <button class="btn primary place" id="placeBtn" type="submit" disabled><span id="placeLabel">Send order</span><span>→</span></button>
+        </form>
+      </aside>
+    </div>
+  </section>
+
+  <section id="v-track" hidden>
+    <div class="track" aria-live="polite">
+      <div class="num" id="tNum"></div>
+      <h2 id="tTitle">Thanks!</h2>
+      <p class="sum" id="tSum"></p>
+      <ol class="steps" id="tSteps">
+        <li data-s="New"><span class="dot">1</span>Received</li>
+        <li data-s="Preparing"><span class="dot">2</span>Preparing</li>
+        <li data-s="Ready"><span class="dot">3</span>Ready</li>
+        <li data-s="Completed"><span class="dot">4</span>Picked up</li>
+      </ol>
+      <p class="msg" id="tMsg"></p>
+      <p class="when" id="tWhen"></p>
+      <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="againBtn" type="button" style="flex:1 1 160px">Order something else</button></div>
+    </div>
+  </section>
+</main>
+<div class="foot"><span>Pay at the counter when you collect.</span><a href="staff/">Staff</a><a href="admin/">Admin</a></div>
+
+<div class="mobilebar" id="mobileBar"><button class="btn primary" id="reviewBtn" type="button" disabled><span id="reviewLabel">Nothing added yet</span><span>→</span></button></div>
+<div class="shade" id="shade" hidden></div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script src="assets/core.js"></script>
+<script>
+(function(){
+'use strict';
+var C = CAFE, $ = C.$, el = C.el;
+var shop = { orderTypes: ['Pickup','Dine-in'] }, menu = [], cart = [], ref = '', orderType = '', activeCat = 'All';
+var MINE = 'cafe_my_orders';
+function mine(){ try{ return JSON.parse(localStorage.getItem(MINE) || '[]'); }catch(e){ return []; } }
+function saveMine(list){ try{ localStorage.setItem(MINE, JSON.stringify(list.slice(0, 5))); }catch(e){} }
+function pub(action, data){ return C.rpc('cafe_public', Object.assign({ action: action }, data || {})); }
+
+/* ---------- menu ---------- */
+function load(){
+  pub('menu').then(function(r){
+    if (!r.ok) throw new Error(r.error);
+    shop.name = r.shop || 'Café'; shop.orderTypes = r.orderTypes && r.orderTypes.length ? r.orderTypes : shop.orderTypes; shop.open = r.open;
+    menu = r.items || [];
+    $('shop').textContent = shop.name; $('mark').textContent = shop.name.trim().charAt(0).toUpperCase() || 'C';
+    document.title = 'Order · ' + shop.name;
+    $('closedMsg').hidden = !!shop.open;
+    $('menuLoading').hidden = true; $('orderUI').hidden = false;
+    orderType = orderType || shop.orderTypes[0];
+    renderCats(); renderMenu(); renderTypes(); renderCart(); setHdr();
+  }).catch(function(e){
+    $('menuLoading').hidden = true; $('menuErr').hidden = false;
+    $('menuErr').textContent = 'Couldn’t load the menu. Check your connection and refresh. (' + e.message + ')';
+  });
+}
+function cats(){ var seen = {}; return menu.map(function(m){ return m.category; }).filter(function(c){ if (seen[c]) return false; seen[c] = 1; return true; }); }
+function renderCats(){
+  var box = $('cats'); box.innerHTML = '';
+  ['All'].concat(cats()).forEach(function(c){
+    var b = el('button','chip'); b.type = 'button';
+    if (c !== 'All') b.appendChild(el('span','',C.catIcon(c)));
+    b.appendChild(el('span','',c));
+    b.setAttribute('aria-pressed', String(c === activeCat));
+    b.onclick = function(){ activeCat = c; renderCats(); renderMenu(); };
+    box.appendChild(b);
+  });
+}
+function inCart(item){ return cart.filter(function(l){ return l.item === item; }).reduce(function(s,l){ return s + l.qty; }, 0); }
+function renderMenu(){
+  var q = $('search').value.trim().toLowerCase(), box = $('menu'); box.innerHTML = '';
+  var list = menu.filter(function(m){ return (activeCat === 'All' || m.category === activeCat) && (!q || (m.item + ' ' + m.category).toLowerCase().indexOf(q) >= 0); });
+  if (!list.length){ box.appendChild(el('p','empty', q ? 'Nothing matches “' + q + '”.' : 'Nothing here right now.')); return; }
+  var groups = {};
+  list.forEach(function(m){ (groups[m.category] = groups[m.category] || []).push(m); });
+  Object.keys(groups).forEach(function(cat){
+    var h = el('div','cat',cat); h.appendChild(el('small','',String(groups[cat].length))); box.appendChild(h);
+    var grid = el('div','grid');
+    groups[cat].forEach(function(m){
+      var n = inCart(m.item);
+      var b = el('button','item' + (n ? ' in' : '')); b.type = 'button';
+      b.setAttribute('aria-label', 'Add ' + m.item + (n ? ' (' + n + ' in your order)' : ''));
+      b.appendChild(el('span','ico',C.iconFor(m.category, m.item)));
+      b.appendChild(el('b','',m.item));
+      var foot = el('span','foot'); foot.appendChild(el('span',''));
+      foot.appendChild(el('span', n ? 'add inc' : 'add', n ? '×' + n : '+'));
+      b.appendChild(foot);
+      b.onclick = function(){ add(m); };
+      grid.appendChild(b);
+    });
+    box.appendChild(grid);
+  });
+}
+$('search').oninput = renderMenu;
+
+/* ---------- your order ---------- */
+function add(m){
+  if (!cart.length) ref = C.uuid('o');
+  var line = cart.filter(function(l){ return l.item === m.item && !l.note; })[0];
+  if (line) line.qty = Math.min(20, line.qty + 1); else cart.push({ item: m.item, qty: 1, note: '' });
+  renderCart(); renderMenu();
+  C.toast(m.item + ' added');
+}
+function count(){ return cart.reduce(function(s,l){ return s + l.qty; }, 0); }
+function renderCart(){
+  var box = $('lines'), focusMe = null; box.innerHTML = '';
+  if (!cart.length) box.appendChild(el('p','empty','Tap items on the menu to add them.'));
+  cart.forEach(function(l, i){
+    var row = el('div','line');
+    row.appendChild(el('div','n',l.item));
+    var st = el('div','stepper');
+    var minus = el('button','','−'); minus.type = 'button'; minus.setAttribute('aria-label','One less ' + l.item);
+    var plus = el('button','','+'); plus.type = 'button'; plus.setAttribute('aria-label','One more ' + l.item);
+    minus.onclick = function(){ l.qty -= 1; if (l.qty < 1) cart.splice(i,1); renderCart(); renderMenu(); };
+    plus.onclick = function(){ l.qty = Math.min(20, l.qty + 1); renderCart(); renderMenu(); };
+    st.appendChild(minus); st.appendChild(el('span','',String(l.qty))); st.appendChild(plus);
+    row.appendChild(st);
+    if (l.noteOpen || l.note){
+      var inp = el('input','note'); inp.type = 'text'; inp.maxLength = 120; inp.placeholder = 'e.g. oat milk, extra hot'; inp.value = l.note;
+      inp.oninput = function(){ l.note = inp.value; };
+      row.appendChild(inp);
+      if (l.noteOpen && !l.note) focusMe = inp;
+      l.noteOpen = false;
+    } else {
+      var nb = el('button','notebtn','+ Add a note'); nb.type = 'button'; nb.onclick = function(){ l.noteOpen = true; renderCart(); };
+      row.appendChild(nb);
+    }
+    box.appendChild(row);
+  });
+  if (focusMe) focusMe.focus();
+  var n = count();
+  $('placeBtn').disabled = !n || shop.open === false;
+  $('placeLabel').textContent = n ? 'Send order · ' + n + ' item' + (n === 1 ? '' : 's') : 'Send order';
+  $('cartTitle').textContent = n ? 'Your order · ' + n : 'Your order';
+  $('reviewBtn').disabled = !n;
+  $('reviewLabel').textContent = n ? 'Review order · ' + n + ' item' + (n === 1 ? '' : 's') : 'Nothing added yet';
+  if (!n) closeSheet();
+}
+function renderTypes(){
+  var box = $('types'); box.innerHTML = '';
+  shop.orderTypes.forEach(function(t){
+    var b = el('button','',t); b.type = 'button'; b.setAttribute('aria-pressed', String(t === orderType));
+    b.onclick = function(){ orderType = t; renderTypes(); };
+    box.appendChild(b);
+  });
+}
+var clearArm = false;
+$('clearBtn').onclick = function(){
+  if (!cart.length) return;
+  if (!clearArm){ clearArm = true; $('clearBtn').textContent = 'Tap to clear'; setTimeout(function(){ clearArm = false; $('clearBtn').textContent = 'Clear'; }, 3000); return; }
+  clearArm = false; $('clearBtn').textContent = 'Clear'; cart = []; ref = ''; renderCart(); renderMenu();
+};
+function openSheet(){ $('cart').classList.add('open'); $('shade').hidden = false; }
+function closeSheet(){ $('cart').classList.remove('open'); $('shade').hidden = true; }
+$('reviewBtn').onclick = openSheet; $('shade').onclick = closeSheet; $('grab').onclick = closeSheet;
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeSheet(); });
+function setHdr(){ document.documentElement.style.setProperty('--hdr', document.querySelector('header').offsetHeight + 'px'); }
+window.addEventListener('resize', setHdr);
+try{ $('customer').value = localStorage.getItem('cafe_my_name') || ''; $('phone').value = localStorage.getItem('cafe_my_phone') || ''; }catch(e){}
+
+$('orderForm').onsubmit = function(e){
+  e.preventDefault();
+  var name = $('customer').value.trim();
+  $('placeErr').hidden = true;
+  if (!name){ $('placeErr').textContent = 'Please enter your name so we can call you.'; $('placeErr').hidden = false; $('customer').focus(); return; }
+  if (!cart.length) return;
+  $('placeBtn').disabled = true; $('placeLabel').textContent = 'Sending…';
+  pub('placeOrder', { ref: ref, customer: name, phone: $('phone').value.trim(), type: orderType, notes: $('notes').value.trim(),
+    items: cart.map(function(l){ return { item: l.item, qty: l.qty, note: l.note.trim() }; }) })
+  .then(function(r){
+    if (!r.ok) throw new Error(r.error);
+    try{ localStorage.setItem('cafe_my_name', name); localStorage.setItem('cafe_my_phone', $('phone').value.trim()); }catch(err){}
+    var list = mine().filter(function(o){ return o.id !== r.id; });
+    list.unshift({ id: r.id, token: r.token, at: Date.now() }); saveMine(list);
+    cart = []; ref = ''; $('notes').value = ''; renderCart(); renderMenu(); closeSheet();
+    track(r.id, r.token, r);
+  }).catch(function(err){
+    $('placeErr').textContent = err.message || 'Couldn’t send your order. Please try again.'; $('placeErr').hidden = false;
+    renderCart();
+  });
+};
+
+/* ---------- order status ---------- */
+var FLOW = ['New','Preparing','Ready','Completed'];
+var MSG = { New: 'We’ve got your order.', Preparing: 'We’re making it now.', Ready: 'It’s ready! Come to the counter.', Completed: 'Enjoy! Thanks for ordering.', Cancelled: 'This order was cancelled. Please ask at the counter.' };
+var COLOR = { New: 'var(--new)', Preparing: 'var(--prep)', Ready: 'var(--ready)', Completed: 'var(--done)', Cancelled: 'var(--bad)' };
+var poll = null, current = null;
+function track(id, token, first){
+  current = { id: id, token: token };
+  $('v-order').hidden = true; $('hero').hidden = true; $('v-track').hidden = false; $('mobileBar').hidden = true;
+  window.scrollTo(0, 0);
+  if (first) paint(first);
+  refresh();
+  clearInterval(poll); poll = setInterval(refresh, 8000);
+}
+function refresh(){
+  if (!current) return;
+  pub('status', current).then(function(r){ if (r.ok) paint(r); }).catch(function(){});
+}
+function paint(o){
+  $('tNum').textContent = 'Order ' + o.id;
+  $('tTitle').textContent = o.customer ? 'Thanks, ' + o.customer + '!' : 'Thanks!';
+  $('tSum').textContent = (o.type ? o.type + ' · ' : '') + (o.summary || '');
+  var idx = FLOW.indexOf(o.status);
+  Array.prototype.forEach.call($('tSteps').children, function(li, i){
+    li.classList.toggle('on', idx >= 0 && i < idx); li.classList.toggle('now', i === idx);
+    li.querySelector('.dot').textContent = idx >= 0 && i < idx ? '✓' : String(i + 1);
+  });
+  $('tSteps').hidden = o.status === 'Cancelled';
+  $('tMsg').textContent = MSG[o.status] || o.status;
+  $('tWhen').textContent = o.createdAt ? 'Ordered at ' + C.timeOf(o.createdAt) + (o.status !== 'Completed' && o.status !== 'Cancelled' ? ' · updates by itself' : '') : '';
+  if (o.status === 'Completed' || o.status === 'Cancelled') clearInterval(poll);
+  if (o.status === 'Ready' && current && current.lastStatus && current.lastStatus !== 'Ready' && navigator.vibrate) navigator.vibrate([200,100,200]);
+  if (current) current.lastStatus = o.status;
+}
+$('againBtn').onclick = function(){
+  clearInterval(poll); current = null;
+  $('v-track').hidden = true; $('v-order').hidden = false; $('hero').hidden = false; $('mobileBar').hidden = false;
+  showMine();
+};
+// Coming back later: show the latest order that isn't finished
+function showMine(){
+  var o = mine()[0];
+  $('myOrder').hidden = true;
+  if (!o || Date.now() - o.at > 12 * 3600e3) return;
+  pub('status', { id: o.id, token: o.token }).then(function(r){
+    if (!r.ok || r.status === 'Completed' || r.status === 'Cancelled') return;
+    $('myOrderTitle').textContent = 'Your order ' + r.id + ': ' + r.status;
+    $('myOrderSub').textContent = r.summary;
+    $('myOrder').style.setProperty('--st', COLOR[r.status] || 'var(--new)');
+    $('myOrder').hidden = false;
+    $('myOrderBtn').onclick = function(){ track(o.id, o.token, r); };
+  }).catch(function(){});
+}
+
+load(); showMine();
+})();
+</script>
+</body>
+</html>
